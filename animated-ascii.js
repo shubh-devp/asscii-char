@@ -18,7 +18,8 @@
   const SCRAMBLE = "!<>-_\\/[]{}=+*^?#%@$&01";
   const FONT = "'Courier New', ui-monospace, Menlo, monospace";
   const CHAR_ASPECT = 0.6;             // monospace glyph width ÷ height
-  const CHAR_SIZE = 5;               // character height in px: smaller = more detail
+  const isMobile = () => window.innerWidth < 768;
+  const CHAR_SIZE = isMobile() ? 8 : 5;  // bigger on mobile = fewer chars = faster
   const REVEAL_SECONDS = 3.4;
   const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -44,7 +45,7 @@
   const mouse = { x: 0, y: 0, sx: 0, sy: 0, active: false, presence: 0 };
   const gaze = { x: 0, y: 0 };
   const ripples = [];
-  const dust = Array.from({ length: 90 }, () => ({
+  const dust = Array.from({ length: isMobile() ? 25 : 90 }, () => ({
     x: Math.random(), y: Math.random(), s: 0.2 + Math.random() * 0.8, p: Math.random() * 6.28,
   }));
 
@@ -83,12 +84,12 @@
     // Portrait fills the frame height and runs off the bottom edge, like a film close-up.
     const imgAspect = image.width / image.height;
     const portraitH = W >= H ? stage.h * (imgAspect > 1 ? 1.0 : 1.1) : Math.min(stage.h * 0.9, (stage.w * 0.96) / imgAspect);
-    rows = clamp(Math.round(portraitH / CHAR_SIZE), 40, 130);   // chunky but detailed characters
+    rows = clamp(Math.round(portraitH / CHAR_SIZE), 40, isMobile() ? 80 : 130);   // chunky but detailed characters
     cols = Math.round((rows * imgAspect) / CHAR_ASPECT);
     cellH = portraitH / rows; cellW = cellH * CHAR_ASPECT;
     offsetX = stage.x + (stage.w - cols * cellW) / 2;
     offsetY = W >= H ? stage.y + stage.h * 0.04 : stage.y + (stage.h - rows * cellH) / 2;
-    mouseRadius = Math.max(100, stage.h * 0.16);
+    mouseRadius = Math.max(isMobile() ? 80 : 100, stage.h * 0.16);
 
     // Shrink the photo to one pixel per character and read the pixels.
     const off = document.createElement("canvas");
@@ -201,7 +202,7 @@
     }
 
     // Backdrop grid: bigger, faint characters. Skip spots hidden behind the portrait.
-    bg.h = cellH * 2; bg.w = bg.h * CHAR_ASPECT;
+    bg.h = cellH * (isMobile() ? 3 : 2); bg.w = bg.h * CHAR_ASPECT;
     bg.cols = Math.ceil(stage.w / bg.w); bg.rows = Math.ceil(stage.h / bg.h);
     bg.skip = new Uint8Array(bg.cols * bg.rows);
     for (let r = 0; r < bg.rows; r++) for (let c = 0; c < bg.cols; c++) {
@@ -330,7 +331,7 @@
       const grey = (R + G + B) / 3, sat = 1.7;
       let r = grey + (R - grey) * sat, g = grey + (G - grey) * sat, b = grey + (B - grey) * sat;
       const m = Math.max(r, g, b, 1);
-      const value = theme === "dark" ? 140 + ink * 150 : 130 - ink * 70;
+      const value = theme === "dark" ? 150 + ink * 145 : 140 - ink * 60;
       r = clamp((r / m) * value, 0, 255) | 0; g = clamp((g / m) * value, 0, 255) | 0; b = clamp((b / m) * value, 0, 255) | 0;
       cell.color = `rgb(${r},${g},${b})`;
     }
@@ -424,7 +425,7 @@
     // Soft spotlight under the cursor.
     if (pres > 0.01) {
       const spot = ctx.createRadialGradient(mx, my, 0, mx, my, R * 1.3);
-      spot.addColorStop(0, dark ? `rgba(255,255,255,${0.12 * pres})` : `rgba(255,255,255,${0.5 * pres})`);
+      spot.addColorStop(0, dark ? `rgba(255,255,255,${0.2 * pres})` : `rgba(255,255,255,${0.55 * pres})`);
       spot.addColorStop(1, "rgba(0,0,0,0)");
       ctx.fillStyle = spot;
       ctx.fillRect(mx - R * 1.3, my - R * 1.3, R * 2.6, R * 2.6);
@@ -616,13 +617,13 @@
   const bloom = document.createElement("canvas");
   const bctx = bloom.getContext("2d");
   function drawBloom(W, H) {
-    const bw = Math.ceil(W / 3), bh = Math.ceil(H / 3);
+    const bw = Math.ceil(W / (isMobile() ? 5 : 3)), bh = Math.ceil(H / (isMobile() ? 5 : 3));
     if (bloom.width !== bw || bloom.height !== bh) { bloom.width = bw; bloom.height = bh; }
     bctx.drawImage(canvas, 0, 0, bloom.width, bloom.height);
     ctx.save();
     ctx.globalCompositeOperation = "lighter";
-    ctx.globalAlpha = 0.6;
-    ctx.filter = "blur(5px)";
+    ctx.globalAlpha = isMobile() ? 0.55 : 0.6;
+    ctx.filter = "blur(4px)";
     ctx.drawImage(bloom, 0, 0, W, H);
     ctx.restore();
   }
@@ -632,13 +633,13 @@
     const S = stage, cx = S.x + S.w / 2, cy = S.y + S.h / 2;
     const vig = ctx.createRadialGradient(cx, cy, S.h * 0.45, cx, cy, S.w * 0.66);
     vig.addColorStop(0, "rgba(0,0,0,0)");
-    vig.addColorStop(1, dark ? "rgba(0,0,0,0.6)" : "rgba(0,0,0,0.25)");
+    vig.addColorStop(1, dark ? "rgba(0,0,0,0.4)" : "rgba(0,0,0,0.15)");
     ctx.fillStyle = vig;
     ctx.fillRect(S.x, S.y, S.w, S.h);
 
     if (grain) {
       ctx.save();
-      ctx.globalAlpha = dark ? 0.05 : 0.06;
+      ctx.globalAlpha = isMobile() ? 0.02 : dark ? 0.05 : 0.06;
       ctx.globalCompositeOperation = "overlay";
       ctx.translate(Math.random() * 160, Math.random() * 160);
       ctx.fillStyle = grain;
@@ -725,16 +726,16 @@
     if (!mouse.active && mouse.presence < 0.05) { mouse.sx = x; mouse.sy = y; }  // no swoop in from far away
     mouse.x = x; mouse.y = y; mouse.active = true;
   };
-  window.addEventListener("pointermove", (e) => setMouse(e.clientX, e.clientY));
-  document.addEventListener("pointerleave", () => { mouse.active = false; });
-  window.addEventListener("blur", () => { mouse.active = false; });
+  window.addEventListener("pointermove", (e) => setMouse(e.clientX, e.clientY), { passive: true });
+  document.addEventListener("pointerleave", () => { mouse.active = false; }, { passive: true });
+  window.addEventListener("blur", () => { mouse.active = false; }, { passive: true });
   window.addEventListener("pointerdown", (e) => {
     if (e.target.closest && e.target.closest("#welcome, #toast pre")) return;
     if (calib && calib.done) { calib = null; showToast(""); return; }
     if (calib) { calibClick(e.clientX, e.clientY); return; }
     setMouse(e.clientX, e.clientY);
     ripples.push({ x: e.clientX, y: e.clientY, t: (performance.now() - startTime) / 1000 });
-  });
+  }, { passive: true });
   window.addEventListener("keydown", (e) => {
     const k = e.key.toLowerCase();
     if (k === "t") { theme = theme === "dark" ? "paper" : "dark"; localStorage.setItem("ascii-theme", theme); applyTheme(); }
@@ -752,7 +753,7 @@
     if (k === "escape" && calib) { calib = null; showToast(""); }
   });
   let resizeTimer;
-  window.addEventListener("resize", () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(build, 150); });
+  window.addEventListener("resize", () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(build, 150); }, { passive: true });
 
   build();   // size the canvas right away, even before a photo is chosen
   if (window.PORTRAIT_SRC) load(window.PORTRAIT_SRC);
