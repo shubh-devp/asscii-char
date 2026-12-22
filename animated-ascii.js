@@ -13,9 +13,9 @@
 
   // ---------- Settings you can tweak ----------
   // Light → dense. Plain keyboard characters, sorted by how much "ink" they use.
-  const RAMP = "  .:-~=+*?!7%8@0";   // a space means "leave this spot black"
-  const BG_RAMP = " .,:;~-";           // characters for the drifting backdrop
-  const SCRAMBLE = "!<>-_\\/[]{}=+*^?#%@$&01";
+  const RAMP = "  ..............";   // a space means "leave this spot black"
+  const BG_RAMP = "  .....";           // characters for the drifting backdrop
+  const SCRAMBLE = ".............";
   const FONT = "'Courier New', ui-monospace, Menlo, monospace";
   const CHAR_ASPECT = 0.6;             // monospace glyph width ÷ height
   const isMobile = () => window.innerWidth < 768;
@@ -159,7 +159,7 @@
         const base = lumAt(c, r);
         const detail = base - localMean(c, r);
         const inHand = hand && pointInPoly(c / cols, r / rows, hand);
-        const lum = clamp(base + detail * 2.4, 0, 1);
+        const lum = clamp(base + detail * 3.0, 0, 1);
 
         const cell = { c, r, R, G, B, lum };
         // Face oval distance (1 = on the edge). Hair = darker cells outside the face.
@@ -327,11 +327,11 @@
       cell.ink = ink;
       cell.ch = cell.wisp || RAMP[clamp(Math.round(ink * (RAMP.length - 1)), 0, RAMP.length - 1)];
 
-      // Colour: the photo's own colour, more saturated, at a brighter value.
-      const grey = (R + G + B) / 3, sat = 1.7;
+      // Colour: the photo's own colour, strongly saturated, at a bright value.
+      const grey = (R + G + B) / 3, sat = 2.1;
       let r = grey + (R - grey) * sat, g = grey + (G - grey) * sat, b = grey + (B - grey) * sat;
       const m = Math.max(r, g, b, 1);
-      const value = theme === "dark" ? 150 + ink * 145 : 140 - ink * 60;
+      const value = theme === "dark" ? 160 + ink * 155 : 150 - ink * 50;
       r = clamp((r / m) * value, 0, 255) | 0; g = clamp((g / m) * value, 0, 255) | 0; b = clamp((b / m) * value, 0, 255) | 0;
       cell.color = `rgb(${r},${g},${b})`;
     }
